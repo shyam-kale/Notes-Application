@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notes</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>📝 Notes</h1>
+        <p class="subtitle">Your personal notepad</p>
+
+        <div class="card">
+            <form method="post" action="/add">
+                <textarea name="text" id="noteInput" rows="4" placeholder="Write a note..." maxlength="500" oninput="updateCounter()"></textarea>
+                <div class="char-counter"><span id="charCount">0</span> / 500</div>
+                <button class="btn" type="submit">Add Note</button>
+            </form>
+        </div>
+
+        <div class="search-wrapper">
+            <input class="search-box" type="text" id="search" placeholder="🔍 Search notes..." oninput="filterNotes()">
+            <button class="clear-search" id="clearBtn" onclick="clearSearch()" style="display:none">×</button>
+        </div>
+
+        <div class="count">{{ notes|length }} note{% if notes|length != 1 %}s{% endif %}</div>
+
+        <div id="notes-list">
+            {% if notes %}
+                {% for note in notes %}
+                <div class="note-item fade-in">
+                    <div class="note-body">
+                        <div class="note-text">{{ note.text }}</div>
+                        <div class="note-meta">🕐 {{ note.created_at }}</div>
+                    </div>
+                    <div class="note-actions">
+                        <button class="copy-btn" onclick="copyNote(this)" data-text="{{ note.text }}">Copy</button>
+                        <form method="post" action="/delete/{{ note.id }}">
+                            <button class="delete-btn" type="submit">Delete</button>
+                        </form>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="empty">No notes yet. Add one above.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div id="toast">Copied to clipboard!</div>
+
+    <script>
+        function updateCounter() {
+            const len = document.getElementById('noteInput').value.length;
+            document.getElementById('charCount').textContent = len;
+        }
+
+        function filterNotes() {
+            const query = document.getElementById('search').value.toLowerCase();
+            document.getElementById('clearBtn').style.display = query ? 'flex' : 'none';
+            document.querySelectorAll('.note-item').forEach(item => {
+                const text = item.querySelector('.note-text').textContent.toLowerCase();
+                item.style.display = text.includes(query) ? 'flex' : 'none';
+            });
+        }
+
+        function clearSearch() {
+            document.getElementById('search').value = '';
+            document.getElementById('clearBtn').style.display = 'none';
+            document.querySelectorAll('.note-item').forEach(item => item.style.display = 'flex');
+        }
+
+        function copyNote(btn) {
+            const text = btn.getAttribute('data-text');
+            navigator.clipboard.writeText(text).then(() => {
+                const toast = document.getElementById('toast');
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 2000);
+            });
+        }
+    </script>
+</body>
+</html>
